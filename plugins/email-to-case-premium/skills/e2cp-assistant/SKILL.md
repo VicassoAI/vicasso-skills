@@ -64,7 +64,7 @@ Customer-facing text never contains internal links or record Ids:
 
 - No links to the org itself: any host built on the org's My Domain name (`<name>.my.salesforce.com`, `<name>.lightning.force.com`, `<name>.file.force.com`, and their sandbox forms), and no `/lightning/` paths on any host. Take the My Domain name from the org's instance URL; if it isn't known, ask the user once and save it in Claude's memory for this org.
 - No Salesforce record Ids (15 or 18 characters, starting with a known object key prefix such as `500` for Case or `003` for Contact). Order numbers, serial numbers, and other customer-supplied strings aren't record Ids.
-- **Allowed:** public Salesforce sites (help.salesforce.com, trailhead.salesforce.com, appexchange.salesforce.com, developer.salesforce.com), the org's public knowledge base URL (`PKB_BASE_URL`), and public file links (`/sfc/p/`) and file delivery links (`/sfc/dist/`, such as images embedded in a Canned Response). These are meant for customers even when they sit on the org's domain and contain Ids; leave them out of the scan.
+- **Allowed:** public Salesforce sites (help.salesforce.com, trailhead.salesforce.com, appexchange.salesforce.com, developer.salesforce.com), the org's public knowledge base URL (`PKB_BASE_URL`), the org's own customer-facing sites on their default hosts (`<name>.my.site.com` for Experience Cloud, `<name>.my.salesforce-sites.com` for Salesforce Sites, and their sandbox forms), and public file links (`/sfc/p/`) and file delivery links (`/sfc/dist/`, such as images embedded in a Canned Response). These are meant for customers even when they sit on the org's domain and contain Ids; leave them out of the scan.
 - Name people and records in plain text.
 - Knowledge goes out only through `{$KnowledgeLinksExternal}` or public article URLs.
 
@@ -95,7 +95,7 @@ If a public comment already sent contains something that shouldn't reach the cus
 Every job that touches a case starts here; Case Companion's "catch me up" and "help me reply" share one read.
 
 1. **Read every CaseComment, oldest first.** Size the thread first and batch long ones. Read `CommentBodyRichText` when present; `CommentBody` is cut at about 4,000 bytes. Don't use the History Text fields or outbound email bodies for the conversation.
-2. **Classify each comment by `IsPublished`, `CreatedById`, and whether an email went out**, not by its header. An agent's comment was emailed when an outbound EmailMessage on the case (`Incoming = false`) was created by the same user at about the same time with the same text.
+2. **Classify each comment by `IsPublished`, `CreatedById`, and whether an email went out**, not by its header. An agent's comment was emailed when an outbound EmailMessage on the case (`Incoming = false`) was created by the same user at the same time. E2CP creates both in one transaction. Don't compare text: the email body is the rendered template (the comment plus thread history), so it never equals the comment, and those bodies are long to select.
    - **Inbound** — created by the E2CP email service's automation user (public or private). Identify that user from the case: it creates the comments that begin with a `From:` line.
    - **Outbound** — public, created by an agent, and emailed. Only these start a wait on the customer.
    - **Public note** — public, created by an agent, but not emailed (Comment Only Mode, a public Timeline update, or a send with no recipients). The customer may see it later (in a portal, or in the history of a later email), but it doesn't put the case in the customer's court.
@@ -214,7 +214,7 @@ These apply only when the other product is installed.
 - **Send Response has no recipient parameter.** To add someone, update the Case's Additional To / CC / BCC fields (or add a Case Team Member) first.
 - **The org's support addresses are never recipients or contacts.** They appear on every inbound email, and Send Response drops them anyway. See `references/replying.md`.
 - **A sent reply can email no one.** With no default recipients (or `EMAIL_NOTIFICATION` off), Send Response only adds a comment. Check before sending.
-- **Send Response doesn't check Comment Only Mode.** The skill must.
+- **Send Response doesn't check Draft Comments.** It does apply Comment Only Mode, but check that too, so the agent knows no email will go out.
 - **body and cannedResponseId are mutually exclusive.** Passing both throws an error.
 - **Send Response doesn't return a draft's Id.** Query for it right after the call.
 - **Field updates go on the Case before sending**, or into the draft's Fields Updated JSON when saving a draft.

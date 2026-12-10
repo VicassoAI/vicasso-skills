@@ -30,7 +30,7 @@ Field sets (including the New Comment Page field set) can't be read through the 
 | `ENABLE_CANNED_COMMENTS` | Canned Responses on or off | Active Canned Responses exist |
 | `DRAFT_COMMENTS` | Draft Comments on or off. Send Response doesn't check it, so check it before offering or saving a draft | Draft records exist |
 | `EMAIL_NOTIFICATION` | Whether default recipients are pre-selected. Off: a public send emails nobody | Ask the user |
-| `ENABLE_COMMENT_ONLY_MODE` | Comment Only Mode. Send Response doesn't check it; the skill must | Ask the user |
+| `ENABLE_COMMENT_ONLY_MODE` | Comment Only Mode. Send Response applies it; check it so the agent knows no email will go out | Ask the user |
 | `USE_SIGNATURE` | Salesforce appends the agent's signature. On: don't write a signature block | Ask the user |
 | `PRIVATE_COMMENT_DOMAINS` (list) | Internal Domains: the only domains private replies are emailed to | No data signal. Before the first private reply that should email someone, ask the user for the list (an empty answer is valid) and save it. Don't assume it's empty |
 | `IGNORE_INTERNAL_SUBDOMAINS` | Lets subdomains of Internal Domains match | Ask the user |

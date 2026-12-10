@@ -26,6 +26,7 @@ Category criteria (`E2CP__Criteria__c`) are a JSON array of `{field, operator, v
 - When none qualifies, write fresh and say so in one line: "No Canned Response fits this reply." When the fresh reply looks routine, add one line: if the agent finds themselves writing this often, ask their manager to create a Canned Response for it.
 - **Intelligent Responses** (responses with Flow merge fields) need their Flow to run, which only happens inside Send Response with the `cannedResponseId`. The skill can't see the output before it goes out, so never send one directly:
   - Save it as a draft with its `cannedResponseId`, read the draft's body, and run the audience gate and the unresolved-merge-field check on it. If either finds a problem, show it to the agent.
+  - Check that each Flow merge field produced text. When a Flow fails or returns nothing, E2CP leaves an empty string, so the merge-field check finds nothing wrong. Compare the draft body with the response's body, and for each Flow merge field that came back empty, show the agent where the gap is. Offer to delete the draft (the agent confirms) and write the reply fresh instead; otherwise the agent fills the gap on the New Comment Page.
   - The agent reviews and sends the draft from the New Comment Page.
   - When a draft isn't possible (Draft Comments off, or the agent already has a draft on the case), suggest the response by name and let the agent insert it on the New Comment Page.
   - Never send its text as `body` (to edit it or drop a default file): the Flow wouldn't run, and the raw Flow merge fields would go out.
@@ -89,7 +90,7 @@ Rules:
 Run these checks every time, in this order.
 
 1. **Drafts on the case.** Only when Draft Comments are on (`DRAFT_COMMENTS`); when they're off, never offer or save a draft, since Send Response would create one the agent can't see. Query every draft on the case. If this agent already has one, don't create another or edit theirs; offer the text in chat for them to paste into their draft. A colleague's draft is worth mentioning.
-2. **Comment Only Mode.** If `ENABLE_COMMENT_ONLY_MODE` applies to this case (including through a variation preset), post with `commentOnly = true` and send no email, as the New Comment Page would. Send Response doesn't check it.
+2. **Comment Only Mode.** Send Response applies `ENABLE_COMMENT_ONLY_MODE` itself (including through a variation preset) and sends no email. Check whether it applies to this case anyway, so the final confirmation tells the agent that no email will go out.
 3. **Recipients.**
    - Public: Send Response emails only the case's default recipients (Case Contact or Lead, Additional To / CC / BCC, and Case Team Members when team members are enabled), and nobody when `EMAIL_NOTIFICATION` is off. With no recipients it only adds the comment: tell the agent, and offer a draft instead when Draft Comments are on.
    - **Support addresses are never recipients.** Every inbound email lists the support address the customer wrote to (e.g. support@yourcompany.com). E2CP already threads the reply, and Send Response drops support addresses itself so E2CP never emails itself. Keep them out of the Additional fields anyway, so the recipients the agent confirms match who actually gets the email. An address is a support address when it matches an org-wide email address (`OrgWideEmailAddress.Address`), an active Email Services address (`EmailServicesAddress`, `LocalPart@EmailDomainName`), or either address in an entry of E2CP's Inbound Email Addresses (`E2C_EMAIL_CASE_ORIGIN_ROUTING`; see `settings.md`) when settings are readable. Never propose adding one, and remove any found in the Additional To / CC / BCC fields before sending, with the agent's confirmation.
@@ -101,14 +102,14 @@ Run these checks every time, in this order.
 ## Sending
 
 1. Record the current values of every Case field about to change, including Additional To / CC / BCC.
-2. Update the confirmed Case fields (Send Response has no field-update parameter).
+2. Update the confirmed Case fields (Send Response has no field-update parameter), and add any confirmed Case Team Member.
 3. If a Knowledge article was used, attach it to the case, so `{$KnowledgeLinks}` includes it.
 4. Call Send Response without a `templateId`; E2CP picks the org's default public or private template.
    - Pass `body` (HTML as-is) or `cannedResponseId` — never both.
    - To send files, pass their ContentDocument Ids in `fileAttachments`: files already on the case, or a Canned Response's default files when its text was edited (see "Default files"). The skill doesn't upload new files.
 5. If an edited or combined Canned Response was used, update its usage fields.
 
-**If Send Response fails**, the Case fields have already changed and the org's automation has already run on them, but nothing was sent. Tell the agent right away: no email went out, which fields changed (old → new), and any automation that may have run. Offer to restore the recorded values; the agent confirms. Restoring doesn't undo what automation already did.
+**If Send Response fails**, the Case fields have already changed and the org's automation has already run on them, but nothing was sent. Tell the agent right away: no email went out, which fields changed (old → new), any Case Team Member added, any Knowledge article attached, and any automation that may have run. Offer to restore the recorded values and remove the added Case Team Member; the agent confirms. Leave the article attached: it still belongs to the case. Restoring doesn't undo what automation already did.
 
 ## Saving a Draft
 

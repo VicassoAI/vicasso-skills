@@ -4,7 +4,11 @@
 // are running. Plugins version independently: case-flags and simple-survey may
 // differ, but every manifest for the same plugin must agree.
 //
-// Usage: node scripts/validate-versions.mjs [--ahead-of-latest-tag]
+// Usage: node scripts/validate-versions.mjs [--changed-since <git-ref>]
+//
+// With --changed-since, checks instead that every plugin changed since that ref
+// also raised its version. Before opening a pull request:
+//   node scripts/validate-versions.mjs --changed-since origin/main
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -32,47 +36,87 @@ const readJson = (rel) => {
   }
 }
 
-// Claude Code caches by version string, so a release reusing the previous one
-// never reaches existing installs. Comparing against the latest tag rather than
-// main means one bump per release cycle, not one per PR: once the version leads
-// the tag, every later PR in that cycle passes untouched.
-if (process.argv.includes('--ahead-of-latest-tag')) {
-  const parse = (v) => v.replace(/^v/, '').split('.').map(Number)
-  const cmp = (a, b) => {
-    const [x, y] = [parse(a), parse(b)]
-    for (let i = 0; i < 3; i++) {
-      const d = (x[i] || 0) - (y[i] || 0)
-      if (d) return d
+// Claude Code caches a directly installed plugin under its version string, so a
+// change shipped under the old version never reaches those installs. Each plugin
+// answers for itself: touching plugins/<name>/ means raising <name>'s version,
+// and a plugin nobody touched owes nothing. The comparison is against a commit
+// rather than a release tag, so nothing ever has to be tagged.
+const sinceAt = process.argv.indexOf('--changed-since')
+if (sinceAt !== -1) {
+  const ref = process.argv[sinceAt + 1]
+  if (!ref || ref.startsWith('--')) {
+    console.log('  ERROR  --changed-since needs a git ref, such as origin/main')
+    process.exit(1)
+  }
+
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  const attempt = (...args) => {
+    try {
+      return git(...args)
+    } catch {
+      return null
     }
-    return 0
   }
 
-  let latest = ''
-  try {
-    latest = execFileSync('git', ['tag', '-l', 'v[0-9]*', '--sort=-v:refname'], { encoding: 'utf8' })
-      .split('\n')[0].trim()
-  } catch (e) {
-    console.log(`  ERROR  could not list tags — ${e.message}`)
+  // A branch is measured from where it forked, so work that reached main
+  // afterwards is not mistaken for this branch's change. A shallow clone may
+  // hold no common ancestor, and then the ref itself is the only base there is.
+  const base = (
+    attempt('merge-base', ref, 'HEAD') ?? attempt('rev-parse', '--verify', '--quiet', `${ref}^{commit}`)
+  )?.trim()
+  if (!base) {
+    console.log(`  ERROR  cannot resolve "${ref}" to a commit — has it been fetched?`)
     process.exit(1)
-  }
-  if (!latest) {
-    console.log('no release tag yet, so there is nothing to be ahead of.')
-    process.exit(0)
   }
 
-  const manifest = dirs(join(ROOT, 'plugins'))
-    .map((plugin) => readJson(`plugins/${plugin}/plugin.json`))
-    .find((m) => m?.version)
-  if (!manifest) {
-    console.log('  ERROR  no plugin declares a version to compare against the tag')
+  const triple = (v) => v.split(/[-+]/)[0].split('.').map(Number)
+  const older = (a, b) => {
+    const [x, y] = [triple(a), triple(b)]
+    for (let i = 0; i < 3; i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0)
+    }
+    return false
+  }
+
+  const passed = []
+  for (const plugin of dirs(join(ROOT, 'plugins'))) {
+    const dir = `plugins/${plugin}`
+    // Untracked files are a change too, and `git diff` alone does not see them.
+    const touched =
+      git('diff', '--name-only', base, '--', dir).trim() !== '' ||
+      git('ls-files', '--others', '--exclude-standard', '--', dir).trim() !== ''
+    if (!touched) continue
+
+    const now = readJson(`${dir}/plugin.json`)?.version
+    let before
+    try {
+      const declared = JSON.parse(git('show', `${base}:${dir}/plugin.json`)).version
+      if (typeof declared === 'string' && declared !== '') before = declared
+    } catch {
+      // No readable manifest at the base: the plugin is new, with nothing to outrun.
+    }
+
+    if (typeof now !== 'string' || now === '') {
+      err(`${dir} changed, but ${dir}/plugin.json declares no version`)
+    } else if (before === undefined) {
+      passed.push(`${plugin} is new at ${now}.`)
+    } else if (now === before) {
+      err(`${dir} changed, but its version is still ${before}, so existing installs would keep the old copy`)
+    } else if (older(now, before)) {
+      err(`${dir}: version went backwards, from ${before} to ${now}`)
+    } else {
+      passed.push(`${plugin} ${before} -> ${now}.`)
+    }
+  }
+
+  for (const e of errors) console.log(`  ERROR  ${e}`)
+  if (errors.length) {
+    console.log(`\n${errors.length} error(s). Raise the version in all three manifests of each plugin above.`)
     process.exit(1)
   }
-  if (cmp(manifest.version, latest) <= 0) {
-    console.log(`  ERROR  the manifests declare ${manifest.version}, but tag ${latest} is already released.`)
-    console.log('         Bump the version in every plugin manifest before merging.')
-    process.exit(1)
-  }
-  console.log(`version ${manifest.version} leads the latest release tag ${latest}.`)
+  for (const line of passed) console.log(line)
+  if (!passed.length) console.log(`no plugin changed since ${base.slice(0, 7)}.`)
   process.exit(0)
 }
 
@@ -113,7 +157,7 @@ for (const [label, rel] of [
 
 for (const source of sources) {
   if (source.value === undefined || source.value === null || source.value === '') {
-    if (source.required) err(`${source.rel}: "version" is missing — Codex requires it and the release tag is checked against it`)
+    if (source.required) err(`${source.rel}: "version" is missing — Codex requires it, and Claude Code compares it to decide whether an install is out of date`)
     continue
   }
   if (typeof source.value !== 'string') {

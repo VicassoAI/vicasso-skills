@@ -143,7 +143,7 @@ Team and Enterprise owners can distribute Vicasso Skills to all users:
 [Anthropic's plugin guide for organizations](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization)
 
 1. In Claude, navigate to **Organization settings**.
-2. Click **Plugins** under Libraries & Access.
+2. Click **Plugins** under Library.
 3. Click **Add plugins**.
 4. Choose **Sync from Github**.
 
@@ -155,6 +155,8 @@ Team and Enterprise owners can distribute Vicasso Skills to all users:
 Installing Vicasso Skills through the marketplace makes it easy to stay current as Vicasso publishes improvements.
 
 ### OpenAI Codex and ChatGPT
+
+#### Codex CLI
 
 Codex installs plugins from a marketplace, the same model as Claude.
 
@@ -169,6 +171,22 @@ Codex installs plugins from a marketplace, the same model as Claude.
 
 Run `codex plugin marketplace upgrade` to pick up newly published Vicasso skills.
 
+#### ChatGPT workspaces
+
+Workspace admins can import this repository as a plugin marketplace for their workspace:
+
+[OpenAI's guide to importing plugins from GitHub](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+
+1. In ChatGPT, open **Admin** and click **Plugins**.
+2. Click **Add** then click **Import marketplace**.
+3. Enter `https://github.com/VicassoAI/vicasso-skills` as the **Source** and leave **Path** empty.
+4. Click **Import marketplace** and authorize GitHub access when prompted.
+5. Review the import results, then set the installation policy for each Vicasso plugin.
+
+Members can then install the Vicasso plugins from the workspace tab of the **Plugins** directory, and start a new chat to use them.
+
+ChatGPT checks the repository for updates daily. To update sooner, open **Admin** > **Plugins** > **Marketplaces**, select the Vicasso marketplace, and choose **Sync now**.
+
 ### GitHub Copilot, Cursor, and individual skills
 
 `gh skill` (GitHub CLI 2.90.0 or later) installs one skill at a time into any supported agent:
@@ -179,7 +197,7 @@ gh skill install VicassoAI/vicasso-skills case-flags-analyst --agent cursor --sc
 
 `--agent` selects the target agent. GitHub Copilot, Claude Code, Cursor, Codex, Gemini CLI, and Antigravity are all supported targets, so this also works as a per-skill alternative to the marketplace installs above. Run `gh skill install --help` for the exact agent names.
 
-`--scope user` installs the skill for yourself across all projects; repository scope instead commits the skill into the current repository, so teammates pick it up with a normal `git pull`. Pin a version with `case-flags-analyst@v0.1.0`, and apply updates later with `gh skill update --all`.
+`--scope user` installs the skill for yourself across all projects; repository scope instead commits the skill into the current repository, so teammates pick it up with a normal `git pull`. Apply updates later with `gh skill update --all`.
 
 ### Manual installation
 
@@ -203,7 +221,7 @@ Vicasso Skills provide instructions to an AI agent. They do not grant Salesforce
 * Review the AI provider's data retention, model training, privacy, and enterprise controls before exposing Salesforce data. Data sent to an external AI platform may be processed outside Salesforce according to that provider's terms and your configuration.
 * Never place Salesforce credentials, OAuth tokens, client secrets, session IDs, or other sensitive secrets in a skill file or prompt.
 
-See [Salesforce Hosted MCP Servers](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/hosted-mcp-servers-overview.html) and [Salesforce Well-Architected: Secure](https://architect.salesforce.com/docs/architect/well-architected/guide/secure.html) for additional guidance.
+See [Salesforce Hosted MCP Servers](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/hosted-mcp-servers-overview.html) for additional guidance.
 
 ## Intended use and support
 

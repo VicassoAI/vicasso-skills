@@ -99,8 +99,8 @@ Each published skill directory will contain a `SKILL.md` file and any supporting
 
 Vicasso currently provides skills for:
 
-- [Case Flags](/plugins/case-flags/skills/)
-- [Simple Survey](/plugins/simple-survey/skills/)
+- [Case Flags](/plugins/case-flags/)
+- [Simple Survey](/plugins/simple-survey/)
 
 ## Prerequisites
 

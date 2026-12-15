@@ -1,7 +1,6 @@
 {
-  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "case-flags",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "Case Flags",
   "description": "Skills for working with Case Flags in Salesforce.",
   "author": {

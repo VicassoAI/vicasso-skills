@@ -8,11 +8,11 @@ Skills that help AI assistants work with [Vicasso Case Flags](https://www.vicass
 
 ## Documentation
 
-Case Flags is documented in the Vicasso documentation:
+Requirements, installation steps for each AI assistant, and how to use the skill are maintained in the Vicasso documentation:
 
-- [Case Flags documentation](https://support.vicasso.com/s/documentation/a1L40000000Krel)
-
-Until the skill has its own documentation pages, see [Getting started](../../README.md#getting-started) in the repository README for installation steps.
+- [AI Assistant Skill: overview, requirements, and security](https://support.vicasso.com/s/documentation/a1Lj5000000cpPk)
+- [Install the Skill](https://support.vicasso.com/s/documentation/a1Lj5000000cpSv)
+- [Use the Skill](https://support.vicasso.com/s/documentation/a1Lj5000000cpUX)
 
 ## Support
 

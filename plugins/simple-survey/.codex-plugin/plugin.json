@@ -1,6 +1,6 @@
 {
   "name": "simple-survey",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Skills for working with Simple Survey in Salesforce.",
   "skills": "./skills/",
   "author": {
